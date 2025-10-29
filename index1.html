@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Turing Machine Arithmetic & Conversion Simulator</title>
+
+<style>
+    body {
+        font-family: 'Poppins', sans-serif;
+        background: linear-gradient(135deg, #141e30, #243b55);
+        color: white;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+        margin: 0;
+        overflow-x: hidden;
+    }
+
+    h1 {
+        text-align: center;
+        font-size: 2em;
+        margin-bottom: 20px;
+        letter-spacing: 1px;
+        color: #00e0ff;
+        text-shadow: 0 0 10px #00e0ff;
+    }
+
+    .container {
+        background: rgba(255, 255, 255, 0.1);
+        padding: 30px;
+        border-radius: 15px;
+        width: 90%;
+        max-width: 600px;
+        box-shadow: 0 0 25px rgba(0, 224, 255, 0.3);
+        animation: fadeIn 1s ease-in-out;
+    }
+
+    label {
+        font-weight: 600;
+    }
+
+    select, input {
+        width: 100%;
+        padding: 10px;
+        margin-top: 8px;
+        margin-bottom: 15px;
+        border-radius: 8px;
+        border: none;
+        font-size: 16px;
+        background: rgba(255, 255, 255, 0.2);
+        color: white;
+        outline: none;
+        transition: 0.3s;
+    }
+
+    select:hover, input:focus {
+        background: rgba(255, 255, 255, 0.3);
+    }
+
+    button {
+        width: 100%;
+        padding: 12px;
+        font-size: 18px;
+        font-weight: bold;
+        background: linear-gradient(90deg, #00e0ff, #0072ff);
+        color: white;
+        border: none;
+        border-radius: 10px;
+        cursor: pointer;
+        transition: 0.3s;
+    }
+
+    button:hover {
+        background: linear-gradient(90deg, #0072ff, #00e0ff);
+        transform: scale(1.05);
+    }
+
+    .result-box {
+        margin-top: 25px;
+        padding: 20px;
+        border-radius: 10px;
+        background: rgba(0, 0, 0, 0.4);
+        text-align: center;
+        font-size: 18px;
+        color: #00ffc6;
+        display: none;
+        animation: glowResult 1.2s infinite alternate;
+    }
+
+    .tape {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        margin-top: 20px;
+        overflow: hidden;
+    }
+
+    .cell {
+        width: 40px;
+        height: 40px;
+        margin: 5px;
+        background: rgba(255,255,255,0.1);
+        border-radius: 5px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-weight: bold;
+        color: white;
+        border: 1px solid #00e0ff;
+        transition: 0.3s;
+    }
+
+    .cell.active {
+        background: #00e0ff;
+        color: black;
+        transform: scale(1.1);
+    }
+
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(-10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes glowResult {
+        from { box-shadow: 0 0 10px #00e0ff; }
+        to { box-shadow: 0 0 20px #00ffc6; }
+    }
+</style>
+</head>
+
+<body>
+<h1>Turing Machine Arithmetic & Conversion Simulator</h1>
+
+<div class="container">
+    <label>Input Base:</label>
+    <select id="inputBase">
+        <option value="1">Unary (1)</option>
+        <option value="2">Binary (2)</option>
+        <option value="8">Octal (8)</option>
+        <option value="10" selected>Decimal (10)</option>
+        <option value="16">Hexadecimal (16)</option>
+    </select>
+
+    <label>Output Base:</label>
+    <select id="outputBase">
+        <option value="1">Unary (1)</option>
+        <option value="2">Binary (2)</option>
+        <option value="8">Octal (8)</option>
+        <option value="10" selected>Decimal (10)</option>
+        <option value="16">Hexadecimal (16)</option>
+    </select>
+
+    <label>First Number:</label>
+    <input type="text" id="num1" placeholder="Enter first number">
+
+    <label>Operation:</label>
+    <select id="operation">
+        <option value="add">Addition (+)</option>
+        <option value="subtract">Subtraction (-)</option>
+        <option value="multiply">Multiplication (×)</option>
+        <option value="divide">Division (÷)</option>
+        <option value="increment">Increment (++A)</option>
+        <option value="decrement">Decrement (--A)</option>
+        <option value="modulus">Modulus (%)</option>
+        <option value="power">Power (A^B)</option>
+    </select>
+
+    <label>Second Number:</label>
+    <input type="text" id="num2" placeholder="Enter second number (if needed)">
+
+    <button onclick="simulate()">Simulate Operation</button>
+
+    <div class="tape" id="tape"></div>
+
+    <div class="result-box" id="resultBox">Result: <span id="resultText"></span></div>
+</div>
+
+<script>
+function baseToDecimal(num, base) {
+    if (base == 1) return num.length;
+    return parseInt(num, base);
+}
+
+function fromDecimal(dec, base) {
+    if (base == 1) return "1".repeat(dec);
+    switch (base) {
+        case 2: return dec.toString(2);
+        case 8: return dec.toString(8);
+        case 10: return dec.toString(10);
+        case 16: return dec.toString(16).toUpperCase();
+        default: return "Invalid base";
+    }
+}
+
+function simulate() {
+    const inputBase = parseInt(document.getElementById('inputBase').value);
+    const outputBase = parseInt(document.getElementById('outputBase').value);
+    const op = document.getElementById('operation').value;
+    const num1 = document.getElementById('num1').value;
+    const num2 = document.getElementById('num2').value;
+
+    if (!num1) {
+        alert("Please enter the first number!");
+        return;
+    }
+
+    let a = baseToDecimal(num1, inputBase);
+    let b = num2 ? baseToDecimal(num2, inputBase) : 0;
+    let result = 0;
+
+    switch (op) {
+        case 'add': result = a + b; break;
+        case 'subtract': result = a - b; break;
+        case 'multiply': result = a * b; break;
+        case 'divide': result = b !== 0 ? Math.floor(a / b) : 0; break;
+        case 'increment': result = a + 1; break;
+        case 'decrement': result = a - 1; break;
+        case 'modulus': result = a % b; break;
+        case 'power': result = Math.pow(a, b); break;
+    }
+
+    const output = fromDecimal(result, outputBase);
+    document.getElementById('resultText').textContent = output;
+    document.getElementById('resultBox').style.display = "block";
+
+    // Turing tape animation
+    const tape = document.getElementById('tape');
+    tape.innerHTML = '';
+    const chars = output.split('');
+    let i = 0;
+    const animate = setInterval(() => {
+        if (i < chars.length) {
+            const cell = document.createElement('div');
+            cell.classList.add('cell');
+            cell.textContent = chars[i];
+            tape.appendChild(cell);
+
+            if (i > 0) tape.children[i - 1].classList.remove('active');
+            cell.classList.add('active');
+
+            i++;
+        } else {
+            clearInterval(animate);
+        }
+    }, 400);
+}
+</script>
+</body>
+</html>
